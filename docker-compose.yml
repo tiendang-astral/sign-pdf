@@ -1,0 +1,26 @@
+services:
+  app:
+    build: .
+    image: pdf-sign:latest
+    restart: unless-stopped
+    env_file: .env
+    # Chỉ mở trên 127.0.0.1: bắt buộc đi qua reverse proxy (HTTPS + X-Forwarded-For tin cậy được).
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    volumes:
+      - app-data:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/login"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  app-data:
